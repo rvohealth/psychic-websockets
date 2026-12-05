@@ -2,6 +2,7 @@ import { Dream, DreamApp } from '@rvoh/dream'
 import { provideDreamViteMatchers, truncate } from '@rvoh/dream-spec-helpers'
 import { PsychicServer } from '@rvoh/psychic'
 import { providePuppeteerViteMatchers } from '@rvoh/psychic-spec-helpers'
+import { Page } from 'puppeteer'
 import { Cable } from '../../../src/index.js'
 import initializePsychicApp from '../../../test-app/src/cli/helpers/initializePsychicApp.js'
 import getPage from '../helpers/getPage.js'
@@ -25,32 +26,41 @@ providePuppeteerViteMatchers()
 // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
 ;(global as any).jest = vi
 
-let server: PsychicServer
-let cable: Cable
+// The app and its api and websocket servers start once per process and run until it exits. With
+// isolate: false every spec file runs in this one process, so servers started and stopped per file would
+// run the shutdown hooks and close the database connections for each file, and every PsychicServer start
+// adds SIGINT/SIGTERM listeners to the process. This setup file is evaluated again for each spec file, so
+// the boot is kept on globalThis, not in a variable here.
+const SPEC_SERVERS_KEY = Symbol.for('psychic-websockets:featureSpecServers')
+
+function startAppAndServersOnce(): Promise<void> {
+  const store = globalThis as unknown as Record<symbol, Promise<void> | undefined>
+  return (store[SPEC_SERVERS_KEY] ??= (async () => {
+    try {
+      await initializePsychicApp()
+    } catch (err) {
+      console.error(err)
+      throw err
+    }
+
+    await new PsychicServer().start(parseInt(process.env.DEV_SERVER_PORT || '7778'))
+
+    // Dream gives each live vitest worker its own database from a pool, and a worker can
+    // overlap the previous file's still-exiting worker, so which database it claims varies.
+    // The websocket server must read the rows this worker creates, so it runs here, sharing
+    // this worker's claim, rather than as a separate process started by globalSetup.
+    await new Cable().start(AppEnv.integer('WS_PORT', { optional: true }) || 8889)
+  })())
+}
+
+// this file's page: a fresh browser context in the process's shared browser
+let filePage: Page | undefined
 
 beforeAll(async () => {
-  try {
-    await initializePsychicApp()
-  } catch (err) {
-    console.error(err)
-    throw err
-  }
+  await startAppAndServersOnce()
 
-  server = new PsychicServer()
-  await server.start(parseInt(process.env.DEV_SERVER_PORT || '7778'))
-
-  // Dream gives each live vitest worker its own database from a pool, and a worker can
-  // overlap the previous file's still-exiting worker, so which database it claims varies.
-  // The websocket server must read the rows this worker creates, so it runs here, sharing
-  // this worker's claim, rather than as a separate process started by globalSetup.
-  cable = new Cable()
-  await cable.start(AppEnv.integer('WS_PORT', { optional: true }) || 8889)
-
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-  if (!(global as any).page) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-    ;(global as any).page = await getPage()
-  }
+  filePage = await getPage()
+  ;(globalThis as { page?: Page }).page = filePage
 })
 
 beforeEach(async () => {
@@ -58,6 +68,5 @@ beforeEach(async () => {
 })
 
 afterAll(async () => {
-  await cable?.stop()
-  await server.stop()
+  await filePage?.browserContext().close()
 })
