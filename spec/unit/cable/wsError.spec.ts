@@ -3,8 +3,8 @@ import Cable from '../../../src/cable/index.js'
 import PsychicAppWebsockets from '../../../src/psychic-app-websockets/index.js'
 import isolateReferenceWebsocketHooks from './helpers/isolateReferenceWebsocketHooks.js'
 
-function fakeSocket(): Socket {
-  return { id: 'socket-abc', disconnect: vi.fn() } as unknown as Socket
+function fakeSocket(disconnect = vi.fn()): Socket {
+  return { id: 'socket-abc', disconnect } as unknown as Socket
 }
 
 describe('cable ws:error hook — ws:connect phase', () => {
@@ -46,13 +46,14 @@ describe('cable ws:error hook — ws:connect phase', () => {
       PsychicAppWebsockets.getOrFail().on('ws:error', observer)
 
       const connectHandler = await startAndCaptureConnectHandler()
-      const socket = fakeSocket()
+      const disconnect = vi.fn()
+      const socket = fakeSocket(disconnect)
 
       await connectHandler(socket)
 
       expect(observer).toHaveBeenCalledTimes(1)
       expect(observer).toHaveBeenCalledWith(error, { phase: 'ws:connect', socketId: 'socket-abc' })
-      expect(socket.disconnect).toHaveBeenCalledWith(true)
+      expect(disconnect).toHaveBeenCalledWith(true)
     })
 
     it('does not fire ws:error when every ws:connect hook succeeds', async () => {
@@ -62,12 +63,13 @@ describe('cable ws:error hook — ws:connect phase', () => {
       PsychicAppWebsockets.getOrFail().on('ws:error', observer)
 
       const connectHandler = await startAndCaptureConnectHandler()
-      const socket = fakeSocket()
+      const disconnect = vi.fn()
+      const socket = fakeSocket(disconnect)
 
       await connectHandler(socket)
 
       expect(observer).not.toHaveBeenCalled()
-      expect(socket.disconnect).not.toHaveBeenCalled()
+      expect(disconnect).not.toHaveBeenCalled()
     })
   })
 
