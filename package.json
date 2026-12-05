@@ -42,7 +42,7 @@
     "fspec": "vitest run --config=./spec/features/vite.config.ts",
     "fspec:hanging": "vitest run --config=./spec/features/vite.config.ts --reporter=hanging-process",
     "format": "pnpm prettier . --write",
-    "lint": "pnpm eslint --no-warn-ignored \"src/**/*.ts\" && pnpm prettier . --check",
+    "lint": "pnpm eslint --no-warn-ignored \"src/**/*.ts\" \"spec/**/*.ts\" && pnpm prettier . --check",
     "dev": "NODE_ENV=development tsx ./test-app/main.ts",
     "ws": "NODE_ENV=development tsx ./test-app/ws.ts",
     "prepack": "pnpm build"

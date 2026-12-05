@@ -68,7 +68,7 @@ No build step is needed before running specs. They run the TypeScript sources th
 
 | Command                                      | What it does                                                                | CI job                         |
 | -------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------ |
-| `pnpm lint`                                  | ESLint on `src/**/*.ts`, then `prettier --check` on the repo                | Linting (Node 26)              |
+| `pnpm lint`                                  | ESLint on `src/**/*.ts` and `spec/**/*.ts`; `prettier --check` on the repo  | Linting (Node 26)              |
 | `pnpm format`                                | Rewrites files with Prettier                                                | none                           |
 | `pnpm build`                                 | Type-checks and builds CJS and ESM into `dist/`                             | Check build (Node 26, 24)      |
 | `pnpm uspec`                                 | Unit specs (`spec/unit`; needs Postgres and Redis)                          | Unit tests (Node 26, 24)       |
