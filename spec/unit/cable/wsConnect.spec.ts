@@ -3,8 +3,8 @@ import Cable from '../../../src/cable/index.js'
 import PsychicAppWebsockets from '../../../src/psychic-app-websockets/index.js'
 import isolateReferenceWebsocketHooks from './helpers/isolateReferenceWebsocketHooks.js'
 
-function fakeSocket(): Socket {
-  return { id: 'socket-abc', disconnect: vi.fn() } as unknown as Socket
+function fakeSocket(disconnect = vi.fn()): Socket {
+  return { id: 'socket-abc', disconnect } as unknown as Socket
 }
 
 describe('cable ws:connect hook handling', () => {
@@ -54,9 +54,10 @@ describe('cable ws:connect hook handling', () => {
     })
     wsApp.on('ws:connect', later)
     const connectHandler = await startAndCaptureConnectHandler()
-    const socket = fakeSocket()
+    const disconnect = vi.fn()
+    const socket = fakeSocket(disconnect)
     await connectHandler(socket)
-    expect(socket.disconnect).toHaveBeenCalledWith(true)
+    expect(disconnect).toHaveBeenCalledWith(true)
     expect(later).toHaveBeenCalledExactlyOnceWith(socket)
   })
 
@@ -82,25 +83,27 @@ describe('cable ws:connect hook handling', () => {
       const logWithLevelSpy = vi.spyOn(PsychicAppWebsockets, 'logWithLevel').mockReturnValue(undefined)
 
       const connectHandler = await startAndCaptureConnectHandler()
-      const socket = fakeSocket()
+      const disconnect = vi.fn()
+      const socket = fakeSocket(disconnect)
 
       // before containment, the async listener rejects (an unhandledRejection in
       // production, killing the ws process); it must resolve instead.
       await expect(connectHandler(socket)).resolves.not.toThrow()
 
       expect(logWithLevelSpy).toHaveBeenCalledWith('error', expect.any(String), error)
-      expect(socket.disconnect).toHaveBeenCalledWith(true)
+      expect(disconnect).toHaveBeenCalledWith(true)
     })
 
     it('does not disconnect sockets whose hooks all succeed', async () => {
       PsychicAppWebsockets.getOrFail().on('ws:connect', vi.fn())
 
       const connectHandler = await startAndCaptureConnectHandler()
-      const socket = fakeSocket()
+      const disconnect = vi.fn()
+      const socket = fakeSocket(disconnect)
 
       await connectHandler(socket)
 
-      expect(socket.disconnect).not.toHaveBeenCalled()
+      expect(disconnect).not.toHaveBeenCalled()
     })
   })
 })

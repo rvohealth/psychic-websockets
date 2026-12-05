@@ -1,32 +1,15 @@
 import type { Mock } from 'vitest'
-import { Server as SocketServer } from 'socket.io'
+import { Namespace, Server as SocketServer } from 'socket.io'
 import { io as ioClient, Socket as ClientSocket } from 'socket.io-client'
 import InProcessWebsocketsAdapter from '../../../../src/cable/adapter/InProcessWebsocketsAdapter.js'
-
-// a stand-in for a socket.io 4.8 socket that has finished connecting: socket.io
-// only holds a socket in its namespace's pre-connect map while io.use middleware runs
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function fakeSocket(id: string, on: (...args: any[]) => void = vi.fn()): any {
-  return { id, on, disconnected: false, conn: { readyState: 'open' }, nsp: { _preConnectSockets: new Map() } }
-}
-
-// a stand-in for a socket.io 4.8 socket still running io.use middleware: not yet
-// connected, its transport open, and held in the namespace's pre-connect map
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function preConnectSocket(id: string, on: (...args: any[]) => void = vi.fn()): any {
-  const socket = fakeSocket(id, on)
-  socket.disconnected = true
-  socket.nsp._preConnectSockets.set(id, socket)
-  return socket
-}
+import { fakeSocket, preConnectSocket } from '../helpers/fakeSocket.js'
 
 // a minimal stand-in for the socket.io server: io.of(namespace).to(socketId).emit(path, data)
 function fakeSocketServer() {
   const emit = vi.fn()
   const to = vi.fn().mockReturnValue({ emit })
   const of = vi.fn().mockReturnValue({ to })
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { server: { of } as any, of, to, emit }
+  return { server: { of } as unknown as SocketServer, of, to, emit }
 }
 
 describe('InProcessWebsocketsAdapter', () => {
@@ -115,7 +98,7 @@ describe('InProcessWebsocketsAdapter', () => {
 
       context('on a socket.io release without a pre-connect map', () => {
         beforeEach(() => {
-          socket.nsp = {}
+          socket.nsp = {} as Namespace
         })
 
         it('registers it and binds a disconnect handler', async () => {

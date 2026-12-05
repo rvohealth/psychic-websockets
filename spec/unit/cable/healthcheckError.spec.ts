@@ -60,7 +60,6 @@ describe('cable ws:error hook — ws:health-check phase', () => {
 
     // ws:error fired exactly once with the health-check phase
     expect(observer).toHaveBeenCalledTimes(1)
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const [errArg, ctxArg] = observer.mock.calls[0] as [unknown, PsychicWebsocketsErrorContext]
     expect(errArg).toBe(error)
     expect(ctxArg.phase).toEqual('ws:health-check')
@@ -84,7 +83,6 @@ describe('cable ws:error hook — ws:health-check phase', () => {
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(observer).toHaveBeenCalledTimes(1)
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const [, ctxArg] = observer.mock.calls[0] as [unknown, PsychicWebsocketsErrorContext]
     if (ctxArg.phase !== 'ws:health-check') throw new Error('expected ws:health-check phase')
     expect(ctxArg.method).toEqual('GET')

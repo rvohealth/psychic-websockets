@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { Encrypt } from '@rvoh/dream/utils'
 import { DecryptionParseError } from '@rvoh/dream/errors'
 import { createCipheriv, randomBytes } from 'node:crypto'
@@ -11,17 +12,21 @@ import * as socketAuth from '../../../test-app/src/conf/websocketAuth/resolveRef
 import User from '../../../test-app/src/app/models/User.js'
 import { io as ioClient, Socket as ClientSocket } from 'socket.io-client'
 
-function socketFor(auth: Record<string, unknown>): Socket {
+function socketFor(auth: Record<string, unknown>): {
+  socket: Socket
+  disconnect: Mock<(close?: boolean) => void>
+} {
+  const disconnect = vi.fn<(close?: boolean) => void>(() => {
+    socket.connected = false
+  })
   const socket = {
     id: 'reference-socket',
     connected: true,
     handshake: { auth },
     on: vi.fn(),
-    disconnect: vi.fn<(close?: boolean) => void>(() => {
-      socket.connected = false
-    }),
+    disconnect,
   }
-  return socket as unknown as Socket
+  return { socket: socket as unknown as Socket, disconnect }
 }
 
 describe('reference websocket authentication through ws:connect', () => {
@@ -62,9 +67,9 @@ describe('reference websocket authentication through ws:connect', () => {
     async auth => {
       const register = vi.spyOn(Ws, 'register')
       const logger = vi.spyOn(PsychicAppWebsockets, 'logWithLevel')
-      const socket = socketFor(auth)
+      const { socket, disconnect } = socketFor(auth)
       await connect(socket)
-      expect(socket.disconnect).toHaveBeenCalledWith(true)
+      expect(disconnect).toHaveBeenCalledWith(true)
       expect(register).not.toHaveBeenCalled()
       expect(PsychicAppWebsockets.getOrFail().adapter()).toHaveProperty('broadcasts', [])
       expect(observer).not.toHaveBeenCalled()
@@ -77,9 +82,9 @@ describe('reference websocket authentication through ws:connect', () => {
     const token = encrypt(user.id)
     await user.destroy()
     const register = vi.spyOn(Ws, 'register')
-    const socket = socketFor({ token })
+    const { socket, disconnect } = socketFor({ token })
     await connect(socket)
-    expect(socket.disconnect).toHaveBeenCalledWith(true)
+    expect(disconnect).toHaveBeenCalledWith(true)
     expect(register).not.toHaveBeenCalled()
     expect(observer).not.toHaveBeenCalled()
     expect(PsychicAppWebsockets.getOrFail().adapter()).toHaveProperty('broadcasts', [])
@@ -87,7 +92,7 @@ describe('reference websocket authentication through ws:connect', () => {
 
   it('registers a real current user and emits authenticated success', async () => {
     const user = await createUser()
-    const socket = socketFor({ token: encrypt(user.id) })
+    const { socket, disconnect } = socketFor({ token: encrypt(user.id) })
     await connect(socket)
     const adapter = PsychicAppWebsockets.getOrFail().adapter()
     expect(await adapter.socketIdsFor(`user:${user.id}`)).toEqual([socket.id])
@@ -99,17 +104,17 @@ describe('reference websocket authentication through ws:connect', () => {
         data: { message: 'Successfully connected to psychic websockets' },
       },
     ])
-    expect(socket.disconnect).not.toHaveBeenCalled()
+    expect(disconnect).not.toHaveBeenCalled()
     expect(observer).not.toHaveBeenCalled()
   })
 
   it.each([null, {}, 'not-a-bigint', '9223372036854775808', '-9223372036854775809'])(
     'quietly rejects invalid decrypted identity %j',
     async identity => {
-      const socket = socketFor({ token: encrypt(identity) })
+      const { socket, disconnect } = socketFor({ token: encrypt(identity) })
       const register = vi.spyOn(Ws, 'register')
       await connect(socket)
-      expect(socket.disconnect).toHaveBeenCalledWith(true)
+      expect(disconnect).toHaveBeenCalledWith(true)
       expect(register).not.toHaveBeenCalled()
       expect(observer).not.toHaveBeenCalled()
     },
@@ -118,7 +123,7 @@ describe('reference websocket authentication through ws:connect', () => {
   it('ignores a socket already disconnected before authentication', async () => {
     const lookup = vi.spyOn(socketAuth, 'default')
     const register = vi.spyOn(Ws, 'register')
-    const socket = socketFor({})
+    const { socket } = socketFor({})
     socket.connected = false
     await connect(socket)
     expect(lookup).not.toHaveBeenCalled()
@@ -141,11 +146,11 @@ describe('reference websocket authentication through ws:connect', () => {
         ciphertext: ciphertext.toString('base64'),
       }),
     ).toString('base64')
-    const socket = socketFor({ token })
+    const { socket, disconnect } = socketFor({ token })
     const register = vi.spyOn(Ws, 'register')
     const logger = vi.spyOn(PsychicAppWebsockets, 'logWithLevel').mockReturnValue(undefined)
     await connect(socket)
-    expect(socket.disconnect).toHaveBeenCalledWith(true)
+    expect(disconnect).toHaveBeenCalledWith(true)
     expect(register).not.toHaveBeenCalled()
     expect(observer).toHaveBeenCalledExactlyOnceWith(expect.any(DecryptionParseError), {
       phase: 'ws:connect',
@@ -162,7 +167,7 @@ describe('reference websocket authentication through ws:connect', () => {
     })
     const lookup = vi.spyOn(socketAuth, 'default').mockReturnValue(pending)
     const register = vi.spyOn(Ws, 'register')
-    const socket = socketFor({ token: encrypt(user.id) })
+    const { socket } = socketFor({ token: encrypt(user.id) })
     const connection = connect(socket)
     expect(lookup).toHaveBeenCalledWith(socket)
     socket.disconnect(true)
@@ -174,7 +179,7 @@ describe('reference websocket authentication through ws:connect', () => {
 
   it('does not emit success when the socket disconnects during registration', async () => {
     const user = await createUser()
-    const socket = socketFor({ token: encrypt(user.id) })
+    const { socket } = socketFor({ token: encrypt(user.id) })
     const adapter = PsychicAppWebsockets.getOrFail().adapter()
     const originalRegister = adapter.register.bind(adapter)
     vi.spyOn(adapter, 'register').mockImplementation(async (userKey, registeringSocket) => {
@@ -189,7 +194,7 @@ describe('reference websocket authentication through ws:connect', () => {
   it.each(['lookup', 'registration', 'emit'] as const)('contains unexpected %s failures', async boundary => {
     const user = await createUser()
     const error = new Error('infrastructure unavailable')
-    const socket = socketFor({ token: encrypt(user.id) })
+    const { socket, disconnect } = socketFor({ token: encrypt(user.id) })
     const adapter = PsychicAppWebsockets.getOrFail().adapter()
     switch (boundary) {
       case 'lookup':
@@ -208,7 +213,7 @@ describe('reference websocket authentication through ws:connect', () => {
     }
     const logger = vi.spyOn(PsychicAppWebsockets, 'logWithLevel').mockReturnValue(undefined)
     await expect(connect(socket)).resolves.toBeUndefined()
-    expect(socket.disconnect).toHaveBeenCalledWith(true)
+    expect(disconnect).toHaveBeenCalledWith(true)
     expect(observer).toHaveBeenCalledExactlyOnceWith(error, { phase: 'ws:connect', socketId: socket.id })
     expect(logger).toHaveBeenCalledWith('error', expect.any(String), error)
     expect(adapter).toHaveProperty('broadcasts', [])
@@ -220,9 +225,9 @@ describe('reference websocket authentication through ws:connect', () => {
     AppEnv.setString('APP_ENCRYPTION_KEY', key)
     const logger = vi.spyOn(PsychicAppWebsockets, 'logWithLevel').mockReturnValue(undefined)
     const register = vi.spyOn(Ws, 'register')
-    const socket = socketFor({ token })
+    const { socket, disconnect } = socketFor({ token })
     await expect(connect(socket)).resolves.toBeUndefined()
-    expect(socket.disconnect).toHaveBeenCalledWith(true)
+    expect(disconnect).toHaveBeenCalledWith(true)
     expect(register).not.toHaveBeenCalled()
     expect(observer).toHaveBeenCalledExactlyOnceWith(expect.any(Error), {
       phase: 'ws:connect',
