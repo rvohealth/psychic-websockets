@@ -62,7 +62,7 @@
     "@koa/etag": "^5.0.2",
     "@koa/router": "^15.7.0",
     "@rvoh/dream": "^2.39.0",
-    "@rvoh/dream-spec-helpers": "^2.4.0",
+    "@rvoh/dream-spec-helpers": "^2.6.0",
     "@rvoh/psychic": "^3.16.0",
     "@rvoh/psychic-spec-helpers": "^3.8.0",
     "@socket.io/redis-adapter": "^8.3.0",

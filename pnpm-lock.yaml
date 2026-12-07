@@ -192,14 +192,14 @@ importers:
         specifier: ^2.39.0
         version: 2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3)
       '@rvoh/dream-spec-helpers':
-        specifier: ^2.4.0
-        version: 2.4.0(@types/node@26.6.5)(@types/pg@8.23.1)(pg@8.23.1)
+        specifier: ^2.6.0
+        version: 2.6.0(@types/node@26.6.5)(@types/pg@8.23.1)(pg@8.23.1)(vitest@5.1.2(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))
       '@rvoh/psychic':
         specifier: ^3.16.0
         version: 3.16.0(@koa/bodyparser@6.1.0(koa@3.2.1))(@koa/cors@5.0.0)(@koa/etag@5.0.2(koa@3.2.1))(@koa/router@15.7.0(koa@3.2.1)(supports-color@10.2.2))(@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3))(@types/koa-conditional-get@2.0.4)(@types/koa@3.0.3)(@types/koa__cors@5.0.1)(@types/koa__router@12.0.5)(koa-conditional-get@3.0.0)(koa@3.2.1)(openapi-typescript@7.13.0(typescript@5.9.3))
       '@rvoh/psychic-spec-helpers':
-        specifier: ^3.4.1
-        version: 3.4.1(@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3))(@types/node@26.6.5)(@types/supertest@7.2.1)(puppeteer@25.15.0)(supertest@7.3.1(supports-color@10.2.2))(typescript@5.9.3)
+        specifier: ^3.8.0
+        version: 3.8.0(@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3))(@types/node@26.6.5)(@types/supertest@7.2.1)(puppeteer@25.15.0)(supertest@7.3.1(supports-color@10.2.2))(typescript@5.9.3)(vitest@5.1.2(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))
       '@socket.io/redis-adapter':
         specifier: ^8.3.0
         version: 8.3.0(socket.io-adapter@2.5.8(supports-color@10.2.2))(supports-color@10.2.2)
@@ -721,13 +721,14 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@rvoh/dream-spec-helpers@2.4.0':
-    resolution: {integrity: sha512-AXVSOnUHnR+lh5QIqWCxLJ0f43JVyZG5LEO4n2sj924uyyKukuNoZoybQNh2cS9Hh9wRurs7A8HRx000DLRVWw==}
+  '@rvoh/dream-spec-helpers@2.6.0':
+    resolution: {integrity: sha512-lXQuOJotRFGZXAVezH4oO0461qJnk1W0t/wNcwMR0gahsy7YuU0L65zq+Jd7ToEBO9YBV47EwweaKh6tClCczQ==}
     engines: {node: '>=24'}
     peerDependencies:
       '@types/node': '*'
       '@types/pg': '*'
       pg: '*'
+      vitest: ^5.0.0
 
   '@rvoh/dream@2.39.0':
     resolution: {integrity: sha512-e/3hU/LB6ju0t24fLMwzoH2wAbAmJkH7yL6Gt6pHVv3aZDthkS5+ZQbQKT/rLCKpjosIyOlKHobqzF/Zb7TgWg==}
@@ -745,8 +746,8 @@ packages:
       typescript:
         optional: true
 
-  '@rvoh/psychic-spec-helpers@3.4.1':
-    resolution: {integrity: sha512-jQbHbJ7RiBp/2afdF0mbzfCW1tOhi+J5DurNIwjwarvx/Uqh6TfJt8HTOWfFgwF8/xfI5i5mP/O98g8BLciU6w==}
+  '@rvoh/psychic-spec-helpers@3.8.0':
+    resolution: {integrity: sha512-L7fGhc4T5ikt69Uw8Va2Cw2wWuBbhrbSuUEgnagTOxiRCdin9f/Tbwzrv9ORaJX2uIgbvcH3f+PA2dbG0bIJ9Q==}
     engines: {node: '>=24'}
     peerDependencies:
       '@rvoh/dream': '*'
@@ -755,6 +756,7 @@ packages:
       puppeteer: '>=24.15.0'
       supertest: '*'
       typescript: '*'
+      vitest: ^5.0.0
 
   '@rvoh/psychic@3.16.0':
     resolution: {integrity: sha512-FRkr6qf3cdCRhcwFQ6m73hn5uW7Yiry5W1h1jOK4zQ7/QOtD2hFxuOOIr7m2CD3KYIW9Olh8hnBJucoMytx7Rg==}
@@ -2589,7 +2591,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@rvoh/dream-spec-helpers@2.4.0(@types/node@26.6.5)(@types/pg@8.23.1)(pg@8.23.1)':
+  '@rvoh/dream-spec-helpers@2.6.0(@types/node@26.6.5)(@types/pg@8.23.1)(pg@8.23.1)(vitest@5.1.2(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))':
     dependencies:
       '@types/node': 26.6.5
       '@types/pg': 8.23.1
@@ -2597,6 +2599,7 @@ snapshots:
       dotenv: 17.4.2
       pg: 8.23.1
       pluralize-esm: 9.0.5
+      vitest: 5.1.2(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   '@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3)':
     dependencies:
@@ -2613,7 +2616,7 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  '@rvoh/psychic-spec-helpers@3.4.1(@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3))(@types/node@26.6.5)(@types/supertest@7.2.1)(puppeteer@25.15.0)(supertest@7.3.1(supports-color@10.2.2))(typescript@5.9.3)':
+  '@rvoh/psychic-spec-helpers@3.8.0(@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3))(@types/node@26.6.5)(@types/supertest@7.2.1)(puppeteer@25.15.0)(supertest@7.3.1(supports-color@10.2.2))(typescript@5.9.3)(vitest@5.1.2(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))':
     dependencies:
       '@rvoh/dream': 2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3)
       '@types/node': 26.6.5
@@ -2625,6 +2628,7 @@ snapshots:
       puppeteer: 25.15.0
       supertest: 7.3.1(supports-color@10.2.2)
       typescript: 5.9.3
+      vitest: 5.1.2(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   '@rvoh/psychic@3.16.0(@koa/bodyparser@6.1.0(koa@3.2.1))(@koa/cors@5.0.0)(@koa/etag@5.0.2(koa@3.2.1))(@koa/router@15.7.0(koa@3.2.1)(supports-color@10.2.2))(@rvoh/dream@2.39.0(@types/node@26.6.5)(@types/pg@8.23.1)(commander@14.0.3)(dotenv@18.0.8)(kysely@0.29.7)(pg@8.23.1)(pluralize-esm@9.0.5)(typescript@5.9.3))(@types/koa-conditional-get@2.0.4)(@types/koa@3.0.3)(@types/koa__cors@5.0.1)(@types/koa__router@12.0.5)(koa-conditional-get@3.0.0)(koa@3.2.1)(openapi-typescript@7.13.0(typescript@5.9.3))':
     dependencies:
