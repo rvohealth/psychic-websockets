@@ -1,28 +1,12 @@
 import type { Mock } from 'vitest'
 import { sort } from '@rvoh/dream/utils'
 import { Redis } from 'ioredis'
-import { Server as SocketServer } from 'socket.io'
+import { Namespace, Server as SocketServer } from 'socket.io'
 import { io as ioClient, Socket as ClientSocket } from 'socket.io-client'
 import RedisWebsocketsAdapter from '../../../../src/cable/adapter/RedisWebsocketsAdapter.js'
 import MissingWsRedisConnection from '../../../../src/error/ws/MissingWsRedisConnection.js'
 import PsychicAppWebsockets from '../../../../src/psychic-app-websockets/index.js'
-
-// a stand-in for a socket.io 4.8 socket that has finished connecting: socket.io
-// only holds a socket in its namespace's pre-connect map while io.use middleware runs
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function fakeSocket(id: string, on: (...args: any[]) => void = vi.fn()): any {
-  return { id, on, disconnected: false, conn: { readyState: 'open' }, nsp: { _preConnectSockets: new Map() } }
-}
-
-// a stand-in for a socket.io 4.8 socket still running io.use middleware: not yet
-// connected, its transport open, and held in the namespace's pre-connect map
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function preConnectSocket(id: string, on: (...args: any[]) => void = vi.fn()): any {
-  const socket = fakeSocket(id, on)
-  socket.disconnected = true
-  socket.nsp._preConnectSockets.set(id, socket)
-  return socket
-}
+import { fakeSocket, preConnectSocket } from '../helpers/fakeSocket.js'
 
 // a fake socket that captures its 'disconnect' handler so a spec can fire it
 function disconnectableSocket(id: string) {
@@ -30,7 +14,6 @@ function disconnectableSocket(id: string) {
   const socket = fakeSocket(id, (event: string, handler: () => void) => {
     if (event === 'disconnect') disconnect = handler
   })
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   return { socket, disconnect: () => disconnect!() }
 }
 
@@ -300,7 +283,7 @@ describe('RedisWebsocketsAdapter', () => {
 
       context('on a socket.io release without a pre-connect map', () => {
         beforeEach(() => {
-          socket.nsp = {}
+          socket.nsp = {} as Namespace
         })
 
         it('registers it and binds a disconnect handler', async () => {
@@ -410,7 +393,7 @@ describe('RedisWebsocketsAdapter', () => {
       const emitSpy = vi.fn()
       const toSpy = vi.fn().mockReturnValue({ emit: emitSpy })
       const ofSpy = vi.fn().mockReturnValue({ to: toSpy })
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       vi.spyOn(adapter as any, 'emitter').mockReturnValue({ of: ofSpy })
       vi.spyOn(adapter, 'socketIdsFor').mockResolvedValue(['456'])
 
@@ -437,11 +420,9 @@ describe('RedisWebsocketsAdapter', () => {
   describe('#attachServer', () => {
     context('without a redis connection', () => {
       it('raises MissingWsRedisConnection', () => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        PsychicAppWebsockets.getOrFail().set('connection', undefined as any)
+        PsychicAppWebsockets.getOrFail().set('connection', undefined as unknown as Redis)
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect(() => adapter.attachServer({} as any)).toThrowError(MissingWsRedisConnection)
+        expect(() => adapter.attachServer({} as SocketServer)).toThrowError(MissingWsRedisConnection)
       })
     })
 
@@ -450,8 +431,7 @@ describe('RedisWebsocketsAdapter', () => {
         const wsApp = PsychicAppWebsockets.getOrFail()
         const logWithLevelSpy = vi.spyOn(PsychicAppWebsockets, 'logWithLevel').mockReturnValue(undefined)
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        adapter.attachServer({ adapter: vi.fn() } as any)
+        adapter.attachServer({ adapter: vi.fn() } as unknown as SocketServer)
 
         const pubError = new Error('pub connection lost')
         const subError = new Error('sub connection lost')
@@ -466,12 +446,11 @@ describe('RedisWebsocketsAdapter', () => {
     context('when attaching the redis adapter to the socket.io server fails', () => {
       it('rethrows so startup aborts rather than silently serving on the in-memory adapter', () => {
         const error = new Error('failed to attach redis adapter')
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const io: any = {
+        const io = {
           adapter: () => {
             throw error
           },
-        }
+        } as unknown as SocketServer
 
         expect(() => adapter.attachServer(io)).toThrowError(error)
       })

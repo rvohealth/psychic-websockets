@@ -1,3 +1,4 @@
+import { Socket } from 'socket.io'
 import Ws from '../../../src/cable/ws.js'
 import InvalidWsPathError from '../../../src/error/ws/InvalidWsPathError.js'
 import PsychicAppWebsockets from '../../../src/psychic-app-websockets/index.js'
@@ -15,24 +16,20 @@ describe('Ws', () => {
   describe('.register', () => {
     it('delegates to the adapter with the default-prefixed user key', async () => {
       const registerSpy = vi.spyOn(activeAdapter(), 'register').mockResolvedValue()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-      const socket: any = { id: '456', on: vi.fn() }
+      const socket = { id: '456', on: vi.fn() } as unknown as Socket
 
       await Ws.register(socket, '123')
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
       expect(registerSpy).toHaveBeenCalledWith('user:123', socket)
     })
 
     context('with a custom redisKeyPrefix', () => {
       it('namespaces the user key with the custom prefix', async () => {
         const registerSpy = vi.spyOn(activeAdapter(), 'register').mockResolvedValue()
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-        const socket: any = { id: '456', on: vi.fn() }
+        const socket = { id: '456', on: vi.fn() } as unknown as Socket
 
         await Ws.register(socket, '123', 'admin-user')
 
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         expect(registerSpy).toHaveBeenCalledWith('admin-user:123', socket)
       })
     })
@@ -41,12 +38,10 @@ describe('Ws', () => {
       it('uses the primaryKeyValue of that dream', async () => {
         const user = await createUser()
         const registerSpy = vi.spyOn(activeAdapter(), 'register').mockResolvedValue()
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-        const socket: any = { id: '456', on: vi.fn() }
+        const socket = { id: '456', on: vi.fn() } as unknown as Socket
 
         await Ws.register(socket, user)
 
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         expect(registerSpy).toHaveBeenCalledWith(`user:${user.id}`, socket)
       })
     })
